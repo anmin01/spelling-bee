@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>스펠링 비 연습</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap">
+<style>
+/* Layout: one centered column, honeycomb-paper ground; one screen at a time (home / quiz / result) */
+:root {
+  --honey: #FFC83D;
+  --honey-deep: #E8A317;
+  --paper: #FFF8E4;
+  --ink: #2B2620;
+  --muted: #6E6253;
+  --card: #FFFFFF;
+  --easy: #2D2D2D;
+  --mid: #E07046;
+  --hard: #466EBE;
+  --all: #7A55A8;
+  --ok: #2E9F50;
+  --no: #D9443C;
+  --line: #EADFC4;
+  --f-ui: "Jua", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-word: "Andika", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { min-height: 100%; }
+body {
+  background: var(--paper);
+  background-image: radial-gradient(circle at 1px 1px, #F3E6C2 1.5px, transparent 0);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 18px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px;
+  user-select: none;
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-weight: 400; font-size: clamp(34px, 7vw, 52px); margin: 6px 0 0; text-align: center; text-wrap: balance; }
+h1 .bee { display: inline-block; transform: translateY(-2px); }
+.sub { text-align: center; color: var(--muted); margin: 0; font-size: 19px; }
+h2 { font-weight: 400; font-size: 22px; margin: 10px 0 0; }
+button {
+  font-family: var(--f-ui); font-size: clamp(21px, 4.2vw, 28px); color: #fff;
+  border: 0; border-radius: 22px; min-height: 68px; padding: 10px 16px; cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0,0,0,.18); transition: transform .06s, box-shadow .06s, opacity .15s;
+  width: 100%;
+}
+button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px; }
+.levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lv { opacity: .5; border: 5px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lv small { font-size: .62em; opacity: .9; }
+.lv.sel { opacity: 1; border-color: var(--honey); }
+.lv.sel::before { content: "✔"; font-size: .7em; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opt { background: #C9BFAE; }
+.opt.sel { background: var(--ok); }
+.go { background: var(--honey); color: var(--ink); min-height: 86px; font-size: clamp(26px, 5vw, 34px); margin-top: 8px; }
+.wrong-btn { background: var(--no); }
+.wrong-btn.empty { background: #D8B8B4; }
+.wronglist { color: var(--muted); font-size: 17px; line-height: 1.6; background: var(--card); border: 2px dashed var(--line); border-radius: 16px; padding: 10px 14px; }
+.wronglist b { font-family: var(--f-word); color: var(--ink); font-weight: 700; font-size: 20px; }
+.clear { background: transparent; color: var(--muted); box-shadow: none; min-height: 44px; font-size: 17px; text-decoration: underline; }
+.confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirm button { min-height: 52px; font-size: 19px; }
+.voice-note { font-size: 15px; color: var(--muted); text-align: center; margin: 0; }
+
+/* quiz */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.home { width: auto; background: #EBDDB8; color: var(--ink); min-height: 52px; font-size: 19px; padding: 6px 18px; }
+.prog { font-size: 24px; font-variant-numeric: tabular-nums; }
+.bar { height: 12px; background: var(--line); border-radius: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--honey-deep); border-radius: 8px; transition: width .3s; }
+.card {
+  background: var(--card); border: 9px solid var(--easy); border-radius: 34px;
+  min-height: clamp(200px, 34vh, 300px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 16px; text-align: center;
+}
+.word { font-family: var(--f-word); font-weight: 700; font-size: clamp(72px, 17vw, 140px); line-height: 1; letter-spacing: .02em; overflow-wrap: anywhere; }
+.word.long { font-size: clamp(60px, 13vw, 120px); }
+.hidden-word { font-size: clamp(90px, 20vw, 150px); line-height: 1; }
+.letters { font-family: var(--f-word); font-weight: 700; font-size: clamp(26px, 5vw, 36px); color: var(--muted); letter-spacing: .08em; }
+.num { font-size: 18px; color: var(--muted); }
+.listen { background: var(--hard); min-height: 84px; font-size: clamp(26px, 5vw, 32px); }
+.slow { background: #7C9FD8; }
+.reveal { background: var(--honey); color: var(--ink); min-height: 84px; font-size: clamp(26px, 5vw, 32px); }
+.ok { background: var(--ok); min-height: 92px; }
+.no { background: var(--no); min-height: 92px; }
+.spellit { background: var(--all); min-height: 58px; font-size: 21px; }
+
+/* result */
+.big { font-size: 110px; text-align: center; line-height: 1.1; }
+.score { text-align: center; color: var(--ok); font-size: 28px; }
+.res-wrong { text-align: center; color: var(--no); font-size: 21px; }
+.res-wrong b { font-family: var(--f-word); font-size: 24px; }
+@media (prefers-reduced-motion: reduce) { button, .bar i { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="audio.js"></script>
+
+<script>
+(function () {
+  var WORDS = [
+    "cap","ram","fin","pet","hit","bat","log","jet","tub","bug",
+    "dip","pot","lap","dam","pin","hop","lip","net","wig","ten",
+    "vet","hat","fix","mud","tap","kid","map","cut","top","rub",
+    "mane","cube","hive","cone","bake","time","wide","cane","mule","dome",
+    "tune","vase","mute","five","dune","bite","fuse","cave","have","hike",
+    "tube","game","cute","nose","gate","name","wipe","lake","vote","rope",
+    "the","has","out","this","up","my","in","and","open","desk",
+    "under","book","down","help","wash","glue","hello","close","spoon","water",
+    "chair","paper","class","spray","angry","behind","bottle","friend","sticker","crayon"
+  ];
+  var LEVELS = [
+    { name: "쉬움", range: "1~30번", from: 0, to: 30, color: "var(--easy)" },
+    { name: "보통", range: "31~60번", from: 30, to: 60, color: "var(--mid)" },
+    { name: "어려움", range: "61~90번", from: 60, to: 90, color: "var(--hard)" },
+    { name: "전체", range: "1~90번", from: 0, to: 90, color: "var(--all)" }
+  ];
+  function wordColor(i) { return i < 30 ? "var(--easy)" : i < 60 ? "var(--mid)" : "var(--hard)"; }
+
+  // ---- storage (safe) ----
+  var mem = {};
+  function load(k, d) { try { var v = localStorage.getItem("sb_" + k); return v === null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }
+  function save(k, v) { mem[k] = v; try { localStorage.setItem("sb_" + k, JSON.stringify(v)); } catch (e) {} }
+
+  var state = {
+    level: load("level", 0),
+    random: load("random", false),
+    quiz: [], pos: 0, correct: 0, roundWrong: [], wrongMode: false, revealed: false
+  };
+  function wrongSet() { return load("wrong", []); }
+  function setWrong(arr) { arr.sort(function (a, b) { return a - b; }); save("wrong", arr); }
+
+  // ---- speech ----
+  var synth = window.speechSynthesis;
+  var voice = null;
+  function pickVoice() {
+    if (!synth) return;
+    var vs = synth.getVoices() || [];
+    var en = vs.filter(function (v) { return /^en[-_]US/i.test(v.lang); });
+    if (!en.length) en = vs.filter(function (v) { return /^en/i.test(v.lang); });
+    var pref = en.filter(function (v) { return /google|samantha|female/i.test(v.name); });
+    voice = pref[0] || en[0] || null;
+  }
+  if (synth) { pickVoice(); if ("onvoiceschanged" in synth) synth.onvoiceschanged = pickVoice; }
+  function utter(text, rate) {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.rate = rate; u.pitch = 1.05;
+    if (voice) u.voice = voice;
+    return u;
+  }
+  // Pre-recorded natural voice clips (audio.js); browser TTS only as a fallback.
+  var CLIPS = window.SB_AUDIO || {};
+  var player = new Audio();
+  var seqId = 0;
+  function stopAll() {
+    seqId++;
+    try { player.pause(); } catch (e) {}
+    if (synth) synth.cancel();
+  }
+  function playKeys(keys, gapMs) {
+    for (var i = 0; i < keys.length; i++) if (!CLIPS[keys[i]]) return false;
+    stopAll();
+    var my = seqId, n = 0;
+    function next() {
+      if (my !== seqId || n >= keys.length) return;
+      player.onended = function () { n++; setTimeout(next, gapMs || 0); };
+      player.src = CLIPS[keys[n]];
+      var p = player.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    next();
+    return true;
+  }
+  function ttsSay(text, rate) {
+    if (!synth) return;
+    synth.cancel();
+    synth.speak(utter(text, rate || 0.8));
+  }
+  function say(text, rate) {
+    var key = text === "Perfect! Great job!" ? "perfect" : text === "Good job!" ? "good" : ((rate && rate < 0.6 ? "s_" : "w_") + text);
+    if (!playKeys([key])) ttsSay(text, rate);
+  }
+  function spellOut(w) {
+    var keys = ["w_" + w];
+    w.toUpperCase().split("").forEach(function (c) { keys.push("l_" + c); });
+    keys.push("w_" + w);
+    if (playKeys(keys, 250)) return;
+    stopAll();
+    if (!synth) return;
+    synth.speak(utter(w, 0.8));
+    synth.speak(utter(w.toUpperCase().split("").join(". ") + ".", 0.7));
+    synth.speak(utter(w, 0.8));
+  }
+
+  // ---- render helpers ----
+  var app = document.getElementById("app");
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function btn(cls, html, onclick) { var b = el("button", cls, html); b.type = "button"; b.onclick = onclick; return b; }
+  function clear() { app.innerHTML = ""; window.scrollTo(0, 0); }
+
+  var wakeLock = null;
+  function keepAwake(on) {
+    try {
+      if (on && navigator.wakeLock && !wakeLock) navigator.wakeLock.request("screen").then(function (l) { wakeLock = l; }).catch(function () {});
+      if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) {}
+  }
+
+  // ---- home ----
+  function home() {
+    keepAwake(false);
+    stopAll();
+    clear();
+    app.appendChild(el("h1", "", '<span class="bee">🐝</span> 스펠링 비 연습'));
+    app.appendChild(el("p", "sub", "잘 듣고, 철자를 하나씩 말해 보세요!"));
+
+    app.appendChild(el("h2", "", "난이도"));
+    var lv = el("div", "levels");
+    LEVELS.forEach(function (L, i) {
+      var b = btn("lv" + (state.level === i ? " sel" : ""), "<span>" + L.name + "</span><small>" + L.range + "</small>", function () {
+        state.level = i; save("level", i); home();
+      });
+      b.style.background = L.color;
+      lv.appendChild(b);
+    });
+    app.appendChild(lv);
+
+    app.appendChild(el("h2", "", "문제 순서"));
+    var row = el("div", "row");
+    row.appendChild(btn("opt" + (!state.random ? " sel" : ""), (!state.random ? "✔ " : "") + "차례대로", function () { state.random = false; save("random", false); home(); }));
+    row.appendChild(btn("opt" + (state.random ? " sel" : ""), (state.random ? "✔ " : "") + "랜덤", function () { state.random = true; save("random", true); home(); }));
+    app.appendChild(row);
+
+    app.appendChild(btn("go", "▶ 시작하기", function () { start(false); }));
+
+    var w = wrongSet();
+    app.appendChild(btn("wrong-btn" + (w.length ? "" : " empty"), "❌ 틀린 단어만 다시 (" + w.length + "개)", function () {
+      if (w.length) start(true);
+    }));
+    if (w.length) {
+      var list = el("div", "wronglist", "틀린 단어: " + w.map(function (i) { return (i + 1) + ". <b>" + WORDS[i] + "</b>"; }).join(", "));
+      app.appendChild(list);
+      var holder = el("div");
+      var c = btn("clear", "틀린 단어 기록 지우기", function () {
+        holder.innerHTML = "";
+        var cf = el("div", "confirm");
+        cf.appendChild(btn("", "정말 지우기", function () { setWrong([]); home(); }));
+        cf.lastChild.style.background = "var(--no)";
+        cf.appendChild(btn("", "취소", function () { home(); }));
+        cf.lastChild.style.background = "#B0A690";
+        holder.appendChild(cf);
+      });
+      holder.appendChild(c);
+      app.appendChild(holder);
+    }
+    if (!synth && !window.SB_AUDIO) app.appendChild(el("p", "voice-note", "이 브라우저는 음성 읽기를 지원하지 않아요. 크롬이나 삼성 인터넷으로 열어 주세요."));
+  }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function start(wrongOnly, list) {
+    state.wrongMode = wrongOnly;
+    if (list) state.quiz = list.slice();
+    else if (wrongOnly) state.quiz = wrongSet().slice();
+    else { var L = LEVELS[state.level]; state.quiz = []; for (var i = L.from; i < L.to; i++) state.quiz.push(i); }
+    if (state.random) shuffle(state.quiz);
+    state.pos = 0; state.correct = 0; state.roundWrong = [];
+    if (!state.quiz.length) { home(); return; }
+    keepAwake(true);
+    question();
+  }
+
+  // ---- quiz ----
+  function question() {
+    clear();
+    state.revealed = false;
+    var idx = state.quiz[state.pos], w = WORDS[idx], col = wordColor(idx);
+
+    var top = el("div", "top");
+    top.appendChild(btn("home", "🏠 처음", home));
+    top.appendChild(el("div", "prog", (state.wrongMode ? "틀린 단어 · " : "") + (state.pos + 1) + " / " + state.quiz.length));
+    app.appendChild(top);
+    var bar = el("div", "bar", "<i></i>");
+    bar.firstChild.style.width = (state.pos / state.quiz.length * 100) + "%";
+    app.appendChild(bar);
+
+    var card = el("div", "card");
+    card.style.borderColor = col;
+    card.innerHTML = '<div class="hidden-word" style="color:' + col + '">?</div>';
+    app.appendChild(card);
+
+    app.appendChild(btn("listen", "🔊 다시 듣기", function () { say(w, 0.8); }));
+    app.appendChild(btn("slow", "🐢 천천히 듣기", function () { say(w, 0.45); }));
+
+    var actions = el("div");
+    actions.style.display = "flex"; actions.style.flexDirection = "column"; actions.style.gap = "14px";
+    actions.appendChild(btn("reveal", "👀 정답 확인", function () {
+      state.revealed = true;
+      card.innerHTML =
+        '<div class="word' + (w.length > 5 ? " long" : "") + '" style="color:' + col + '">' + w + "</div>" +
+        '<div class="letters">' + w.toUpperCase().split("").join(" - ") + "</div>" +
+        '<div class="num">' + (idx + 1) + "번</div>";
+      actions.innerHTML = "";
+      var r = el("div", "row");
+      r.appendChild(btn("ok", "⭕ 맞았어요", function () { mark(idx, true); }));
+      r.appendChild(btn("no", "❌ 틀렸어요", function () { mark(idx, false); }));
+      actions.appendChild(r);
+      actions.appendChild(btn("spellit", "🔤 철자 다시 들려주기", function () { spellOut(w); }));
+      spellOut(w);
+    }));
+    app.appendChild(actions);
+
+    say(w, 0.8);
+  }
+
+  function mark(idx, ok) {
+    var w = wrongSet();
+    var at = w.indexOf(idx);
+    if (ok) { state.correct++; if (at >= 0) w.splice(at, 1); }
+    else { state.roundWrong.push(idx); if (at < 0) w.push(idx); }
+    setWrong(w);
+    state.pos++;
+    if (state.pos >= state.quiz.length) result(); else question();
+  }
+
+  // ---- result ----
+  function result() {
+    keepAwake(false);
+    clear();
+    var total = state.quiz.length, perfect = state.correct === total;
+    app.appendChild(el("div", "big", perfect ? "🏆" : "🎉"));
+    app.appendChild(el("h1", "", perfect ? "모두 맞았어요!" : "끝까지 잘했어요!"));
+    app.appendChild(el("div", "score", total + "문제 중 " + state.correct + "개 맞았어요"));
+    if (state.roundWrong.length) {
+      var rw = state.roundWrong.slice();
+      app.appendChild(el("div", "res-wrong", "틀린 단어: " + rw.map(function (i) { return "<b>" + WORDS[i] + "</b>"; }).join(", ")));
+      app.appendChild(btn("wrong-btn", "❌ 틀린 단어만 다시", function () { start(true, rw); }));
+    }
+    app.appendChild(btn("go", "🏠 처음으로", home));
+    say(perfect ? "Perfect! Great job!" : "Good job!", 0.9);
+  }
+
+  home();
+})();
+</script>
+
+</body>
+</html>
