@@ -70,7 +70,7 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
 .wrong-btn.empty { background: #D8B8B4; }
 .wronglist { color: var(--muted); font-size: 17px; line-height: 1.6; background: var(--card); border: 2px dashed var(--line); border-radius: 16px; padding: 10px 14px; }
 .wronglist b { font-family: var(--f-word); color: var(--ink); font-weight: 700; font-size: 20px; }
-.clear { background: transparent; color: var(--muted); box-shadow: none; min-height: 44px; font-size: 17px; text-decoration: underline; }
+.clear { background: #8C7F6B; min-height: 56px; font-size: 20px; }
 .confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .confirm button { min-height: 52px; font-size: 19px; }
 .voice-note { font-size: 15px; color: var(--muted); text-align: center; margin: 0; }
@@ -292,10 +292,10 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
       var list = el("div", "wronglist", "틀린 단어: " + w.map(function (i) { return (i + 1) + ". <b>" + WORDS[i] + "</b>"; }).join(", "));
       app.appendChild(list);
       var holder = el("div");
-      var c = btn("clear", "틀린 단어 기록 지우기", function () {
+      var c = btn("clear", "🗑 틀린 단어 초기화", function () {
         holder.innerHTML = "";
         var cf = el("div", "confirm");
-        cf.appendChild(btn("", "정말 지우기", function () { setWrong([]); home(); }));
+        cf.appendChild(btn("", "정말 초기화", function () { setWrong([]); home(); }));
         cf.lastChild.style.background = "var(--no)";
         cf.appendChild(btn("", "취소", function () { home(); }));
         cf.lastChild.style.background = "#B0A690";
@@ -395,6 +395,5 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
 })();
 </script>
 
-<p style="text-align:center;margin:24px 0 0"><a href="review.html" style="color:#6E6253;font-size:16px">🔊 90단어 발음 확인 페이지</a></p>
 </body>
 </html>
