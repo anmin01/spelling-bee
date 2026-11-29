@@ -175,7 +175,7 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
   // Native-speaker recordings (Wiktionary / Wikimedia Commons via dictionaryapi.dev), looked up
   // online and cached; the AI clips above stay as the offline fallback.
   var HUMAN = load("human", {});
-  var useHuman = load("useHuman", true);
+  var useHuman = false; // bundled recordings only
   function pickAudio(entries) {
     var list = [];
     (entries || []).forEach(function (e) { (e.phonetics || []).forEach(function (p) { if (p.audio) list.push(p.audio); }); });
@@ -282,13 +282,6 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
     row.appendChild(btn("opt" + (state.random ? " sel" : ""), (state.random ? "✔ " : "") + "랜덤", function () { state.random = true; save("random", true); home(); }));
     app.appendChild(row);
 
-    app.appendChild(el("h2", "", "목소리"));
-    var vrow = el("div", "row");
-    vrow.appendChild(btn("opt" + (useHuman ? " sel" : ""), (useHuman ? "✔ " : "") + "원어민 녹음", function () { useHuman = true; save("useHuman", true); home(); }));
-    vrow.appendChild(btn("opt" + (!useHuman ? " sel" : ""), (!useHuman ? "✔ " : "") + "AI 음성", function () { useHuman = false; save("useHuman", false); home(); }));
-    app.appendChild(vrow);
-    var have = WORDS.filter(function (w) { return HUMAN[w]; }).length;
-    app.appendChild(el("p", "voice-note", useHuman ? "원어민 녹음 " + have + "/90개 준비됨. 녹음이 없는 단어는 AI 음성으로 읽어요." : "모든 단어를 AI 음성으로 읽어요."));
     app.appendChild(btn("go", "▶ 시작하기", function () { start(false); }));
 
     var w = wrongSet();
@@ -344,8 +337,7 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
 
     var card = el("div", "card");
     card.style.borderColor = col;
-    card.innerHTML = '<div class="hidden-word" style="color:' + col + '">?</div>' +
-      '<div class="num">' + (useHuman && HUMAN[w] ? "🎙 원어민 녹음" : "🤖 AI 음성") + "</div>";
+    card.innerHTML = '<div class="hidden-word" style="color:' + col + '">?</div>';
     app.appendChild(card);
 
     app.appendChild(btn("listen", "🔊 다시 듣기", function () { say(w, 0.8); }));
@@ -400,9 +392,9 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
   }
 
   home();
-  prefetchHuman();
 })();
 </script>
 
+<p style="text-align:center;margin:24px 0 0"><a href="review.html" style="color:#6E6253;font-size:16px">🔊 90단어 발음 확인 페이지</a></p>
 </body>
 </html>

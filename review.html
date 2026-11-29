@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발음 확인 90단어</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{--paper:#FFF8E4;--ink:#2B2620;--muted:#6E6253;--card:#fff;--line:#EADFC4;--easy:#2D2D2D;--mid:#E07046;--hard:#466EBE;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:28px;margin:4px 0}
+p{color:var(--muted);margin:4px 0 12px;line-height:1.5}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.top a,.top button{font-size:16px;padding:10px 14px;border-radius:12px;border:0;background:#EBDDB8;color:var(--ink);text-decoration:none;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.it{background:var(--card);border:2px solid var(--line);border-left-width:8px;border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px}
+.it.on{outline:3px solid #FFC83D}
+.n{font-variant-numeric:tabular-nums;color:var(--muted);width:2.2em;text-align:right}
+.w{flex:1;font-family:"Andika","Trebuchet MS",sans-serif;font-weight:700;font-size:22px;min-width:0}
+.it button{border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer;background:#466EBE;color:#fff}
+.it button.s{background:#7C9FD8}
+h2{margin:18px 0 8px;font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🔊 발음 확인 (90단어)</h1>
+<p>▶는 보통 속도, 🐢는 천천히입니다. 어색한 단어는 <b>번호</b>만 적어서 알려 주세요.</p>
+<div class="top"><button type="button" id="all">▶ 1번부터 전부 듣기</button><button type="button" id="stop">■ 멈추기</button><a href="./">← 퀴즈로 가기</a></div>
+<div class="grid" id="g"></div>
+<h2>알파벳 (철자 읽기용)</h2>
+<div class="grid" id="l"></div>
+</div>
+<script src="audio.js"></script>
+<script>
+var W="cap ram fin pet hit bat log jet tub bug dip pot lap dam pin hop lip net wig ten vet hat fix mud tap kid map cut top rub mane cube hive cone bake time wide cane mule dome tune vase mute five dune bite fuse cave have hike tube game cute nose gate name wipe lake vote rope the has out this up my in and open desk under book down help wash glue hello close spoon water chair paper class spray angry behind bottle friend sticker crayon".split(" ");
+var A=window.SB_AUDIO||{}, pl=new Audio(), run=0;
+function play(k,cb){pl.onended=cb||null;pl.src=A[k];pl.play().catch(function(){});}
+function row(parent,num,label,color,keys){
+  var d=document.createElement("div");d.className="it";d.style.borderLeftColor=color;
+  d.innerHTML='<span class="n">'+num+'</span><span class="w"></span>';
+  d.querySelector(".w").textContent=label;
+  keys.forEach(function(k,i){var b=document.createElement("button");b.type="button";b.textContent=i?"🐢":"▶";if(i)b.className="s";b.onclick=function(){run++;play(k);};d.appendChild(b);});
+  parent.appendChild(d);return d;
+}
+var items=W.map(function(w,i){return row(document.getElementById("g"),i+1,w,i<30?"var(--easy)":i<60?"var(--mid)":"var(--hard)",["w_"+w,"s_"+w]);});
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(c){row(document.getElementById("l"),"",c,"#7A55A8",["l_"+c]);});
+document.getElementById("all").onclick=function(){
+  var my=++run,i=0;
+  (function next(){ items.forEach(function(e){e.classList.remove("on");}); if(my!==run||i>=W.length)return;
+    items[i].classList.add("on"); items[i].scrollIntoView({block:"center",behavior:"smooth"});
+    play("w_"+W[i],function(){i++;setTimeout(next,700);}); })();
+};
+document.getElementById("stop").onclick=function(){run++;pl.pause();items.forEach(function(e){e.classList.remove("on");});};
+</script>
+</body>
+</html>
