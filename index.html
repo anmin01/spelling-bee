@@ -172,14 +172,50 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
     try { player.pause(); } catch (e) {}
     if (synth) synth.cancel();
   }
+  // Native-speaker recordings (Wiktionary / Wikimedia Commons via dictionaryapi.dev), looked up
+  // online and cached; the AI clips above stay as the offline fallback.
+  var HUMAN = load("human", {});
+  var useHuman = load("useHuman", true);
+  function pickAudio(entries) {
+    var list = [];
+    (entries || []).forEach(function (e) { (e.phonetics || []).forEach(function (p) { if (p.audio) list.push(p.audio); }); });
+    var us = list.filter(function (u) { return /-us\.mp3$/i.test(u); });
+    return us[0] || null;
+  }
+  function lookupHuman(w) {
+    if (w in HUMAN) return Promise.resolve(HUMAN[w]);
+    if (!window.fetch) return Promise.resolve(null);
+    return fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w))
+      .then(function (r) { return r.ok ? r.json() : (r.status === 404 ? [] : Promise.reject()); })
+      .then(function (j) { HUMAN[w] = pickAudio(j); save("human", HUMAN); return HUMAN[w]; })
+      .catch(function () { return null; });
+  }
+  function prefetchHuman() {
+    var todo = WORDS.filter(function (w) { return !(w in HUMAN); });
+    var i = 0;
+    function worker() { if (i >= todo.length) return; var w = todo[i++]; lookupHuman(w).then(function () { setTimeout(worker, 120); }); }
+    for (var k = 0; k < 3; k++) worker();
+  }
+  function srcFor(key) {
+    var m = /^([ws])_(.+)$/.exec(key);
+    if (useHuman && m && HUMAN[m[2]]) return { src: HUMAN[m[2]], rate: m[1] === "s" ? 0.7 : 1, fb: CLIPS[key], human: true };
+    return { src: CLIPS[key], rate: 1 };
+  }
   function playKeys(keys, gapMs) {
     for (var i = 0; i < keys.length; i++) if (!CLIPS[keys[i]]) return false;
     stopAll();
     var my = seqId, n = 0;
     function next() {
       if (my !== seqId || n >= keys.length) return;
+      var s = srcFor(keys[n]), triedFb = false;
       player.onended = function () { n++; setTimeout(next, gapMs || 0); };
-      player.src = CLIPS[keys[n]];
+      player.onerror = function () {
+        if (s.fb && !triedFb && my === seqId) { triedFb = true; player.defaultPlaybackRate = 1; player.playbackRate = 1; player.src = s.fb; player.play().catch(function () {}); }
+      };
+      player.defaultPlaybackRate = s.rate;
+      player.src = s.src;
+      player.playbackRate = s.rate;
+      try { player.preservesPitch = true; } catch (e) {}
       var p = player.play();
       if (p && p.catch) p.catch(function () {});
     }
@@ -246,6 +282,13 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
     row.appendChild(btn("opt" + (state.random ? " sel" : ""), (state.random ? "✔ " : "") + "랜덤", function () { state.random = true; save("random", true); home(); }));
     app.appendChild(row);
 
+    app.appendChild(el("h2", "", "목소리"));
+    var vrow = el("div", "row");
+    vrow.appendChild(btn("opt" + (useHuman ? " sel" : ""), (useHuman ? "✔ " : "") + "원어민 녹음", function () { useHuman = true; save("useHuman", true); home(); }));
+    vrow.appendChild(btn("opt" + (!useHuman ? " sel" : ""), (!useHuman ? "✔ " : "") + "AI 음성", function () { useHuman = false; save("useHuman", false); home(); }));
+    app.appendChild(vrow);
+    var have = WORDS.filter(function (w) { return HUMAN[w]; }).length;
+    app.appendChild(el("p", "voice-note", useHuman ? "원어민 녹음 " + have + "/90개 준비됨. 녹음이 없는 단어는 AI 음성으로 읽어요." : "모든 단어를 AI 음성으로 읽어요."));
     app.appendChild(btn("go", "▶ 시작하기", function () { start(false); }));
 
     var w = wrongSet();
@@ -301,7 +344,8 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
 
     var card = el("div", "card");
     card.style.borderColor = col;
-    card.innerHTML = '<div class="hidden-word" style="color:' + col + '">?</div>';
+    card.innerHTML = '<div class="hidden-word" style="color:' + col + '">?</div>' +
+      '<div class="num">' + (useHuman && HUMAN[w] ? "🎙 원어민 녹음" : "🤖 AI 음성") + "</div>";
     app.appendChild(card);
 
     app.appendChild(btn("listen", "🔊 다시 듣기", function () { say(w, 0.8); }));
@@ -356,6 +400,7 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
   }
 
   home();
+  prefetchHuman();
 })();
 </script>
 
