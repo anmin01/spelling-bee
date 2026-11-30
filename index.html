@@ -208,7 +208,7 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
     function next() {
       if (my !== seqId || n >= keys.length) return;
       var s = srcFor(keys[n]), triedFb = false;
-      player.onended = function () { n++; setTimeout(next, gapMs || 0); };
+      player.onended = function () { var g = typeof gapMs === "function" ? gapMs(n) : gapMs; n++; setTimeout(next, g || 0); };
       player.onerror = function () {
         if (s.fb && !triedFb && my === seqId) { triedFb = true; player.defaultPlaybackRate = 1; player.playbackRate = 1; player.src = s.fb; player.play().catch(function () {}); }
       };
@@ -235,7 +235,8 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
     var keys = ["w_" + w];
     w.toUpperCase().split("").forEach(function (c) { keys.push("l_" + c); });
     keys.push("w_" + w);
-    if (playKeys(keys, 250)) return;
+    // Short pause between letters; a longer one after/before the whole word.
+    if (playKeys(keys, function (n) { return (n === 0 || n === keys.length - 2) ? 400 : 120; })) return;
     stopAll();
     if (!synth) return;
     synth.speak(utter(w, 0.8));
@@ -395,5 +396,6 @@ button:focus-visible { outline: 4px solid var(--honey-deep); outline-offset: 3px
 })();
 </script>
 
+<p style="text-align:center;margin:24px 0 0"><a href="review.html" style="color:#6E6253;font-size:16px">🔊 90단어 발음 확인 페이지</a></p>
 </body>
 </html>
