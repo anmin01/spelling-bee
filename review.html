@@ -37,6 +37,9 @@ h2{margin:18px 0 8px;font-size:20px}
 <script>
 var W="cap ram fin pet hit bat log jet tub bug dip pot lap dam pin hop lip net wig ten vet hat fix mud tap kid map cut top rub mane cube hive cone bake time wide cane mule dome tune vase mute five dune bite fuse cave have hike tube game cute nose gate name wipe lake vote rope the has out this up my in and open desk under book down help wash glue hello close spoon water chair paper class spray angry behind bottle friend sticker crayon".split(" ");
 var A=window.SB_AUDIO||{}, pl=new Audio(), run=0;
+// Auto-follow the playing card only until the user scrolls by hand.
+var follow=true;
+["touchstart","wheel","keydown"].forEach(function(ev){window.addEventListener(ev,function(e){if(ev!=="keydown"||/Arrow|Page|Home|End| /.test(e.key))follow=false;},{passive:true});});
 function play(k,cb){pl.onended=cb||null;pl.src=A[k];pl.play().catch(function(){});}
 function row(parent,num,label,color,keys){
   var d=document.createElement("div");d.className="it";d.style.borderLeftColor=color;
@@ -48,9 +51,9 @@ function row(parent,num,label,color,keys){
 var items=W.map(function(w,i){return row(document.getElementById("g"),i+1,w,i<30?"var(--easy)":i<60?"var(--mid)":"var(--hard)",["w_"+w,"s_"+w]);});
 "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(c){row(document.getElementById("l"),"",c,"#7A55A8",["l_"+c]);});
 document.getElementById("all").onclick=function(){
-  var my=++run,i=0;
+  var my=++run,i=0; follow=true;
   (function next(){ items.forEach(function(e){e.classList.remove("on");}); if(my!==run||i>=W.length)return;
-    items[i].classList.add("on"); items[i].scrollIntoView({block:"center",behavior:"smooth"});
+    items[i].classList.add("on"); if(follow)items[i].scrollIntoView({block:"center",behavior:"smooth"});
     play("w_"+W[i],function(){i++;setTimeout(next,700);}); })();
 };
 document.getElementById("stop").onclick=function(){run++;pl.pause();items.forEach(function(e){e.classList.remove("on");});};
